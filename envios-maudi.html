@@ -704,11 +704,48 @@ $('wipeBtn').onclick = async () => {
   curList = null; ensureList(); renderAll();
 };
 
+/* ===== datos iniciales: lista del viernes 18 dic (se carga solo la primera vez) ===== */
+async function seedFirstRun(){
+  let done = false; try{ done = localStorage.getItem('envSeeded') === '1'; }catch(e){}
+  if(done || S.ships.length) return;
+  for(const l of S.lists.slice()) await del('lists', l.id);   // quita listas vacías creadas antes
+  const L = {id:'l_vie18dic', name:'Viernes 18 dic', date:'2026-12-18', createdAt:1};
+  const I = (q, n) => ({qty:q, name:n});
+  const raw = [
+    ['María Esther','70282834',[I(1,'Dino azul')],'Local','paid',0,''],
+    ['Gloria Bilbau','77656635',[I(1,'Auto chocón')],'Local','debt',179,''],
+    ['Vanessa Ortuño','72158526',[I(3,'Auto chocón'),I(3,'Fórmula 1'),I(3,'Slime car'),I(2,'Camión dino verde'),I(1,'Camión dino azul')],'Local','debt',1497.5,'Recoge de la casa'],
+    ['Miguel Paredes','73146019',[I(1,'Tanque'),I(1,'Fórmula 1')],'Local','paid',0,'Recoge de la casa'],
+    ['María del Sol Marchetti','77625015',[I(1,'Dino verde'),I(1,'Colección 40 autitos')],'Local','debt',300,'Entrega en mutualista'],
+    ['Noelia Katherine','',[I(1,'Dino azul')],'Local','paid',0,''],
+    ['Cintia Soledad','79590968',[I(4,'Auto chocón'),I(3,'Fórmula 1'),I(2,'Tanque')],'Tarija','wait',0,'Falta definir el saldo'],
+    ['Elisa Ortega','63789038',[I(1,'Dino verde'),I(1,'Tanque')],'Tarija','paid',0,'Expreso Tarija o Expreso Sur'],
+    ['Yenny Claros Ulloa','72657486',[I(1,'Cocina'),I(1,'Chinelas talla 30 (regalo)')],'Yapacaní','paid',0,''],
+    ['Gabi Morales Laura','78601595',[I(1,'Gato negro'),I(1,'Gato gris'),I(1,'Gato siamés'),I(1,'Gato blanco')],'Oruro','paid',0,''],
+    ['Guadalupe Quispe Reynaga','62071427',[I(1,'Accesorios para cabello'),I(1,'Caja de cocina')],'Cochabamba','paid',0,''],
+    ['Fermín Véliz Bobardi','78710427',[I(1,'Tanque')],'Potosí','paid',0,'Fercho'],
+    ['Briyin Arteaga de la Jaille','72821515',[I(2,'Gato gris'),I(1,'Gato negro')],'Trinidad','paid',0,'','La Querida']
+  ];
+  const jobs = [put('lists', L)], seenP = {}, seenC = {}, seenU = {};
+  raw.forEach((r, n) => {
+    const [name, phone, items, dest, pay, saldo, note, carrier] = r;
+    const rec = {id:'e_seed' + n, listId:L.id, name, phone, items, dest, carrier:carrier || '', address:dest === 'Local' && /mutualista/i.test(note) ? 'Mutualista' : '', gps:'', photo:null, date:L.date, time:'', pay, note, done:false, createdAt:1000 + n};
+    if(pay === 'debt') rec.saldo = saldo;
+    jobs.push(put('ships', rec));
+    const k = ckey(phone); if(k.length >= 7 && !seenC[k]){ seenC[k] = 1; jobs.push(put('contacts', {id:k, name, phone, note:'', createdAt:1000 + n})); }
+    items.forEach(i => { const pk = plain(i.name); if(!seenP[pk]){ seenP[pk] = 1; jobs.push(put('products', {id:'p_seed' + Object.keys(seenP).length, name:i.name, note:'', createdAt:1000 + n})); } });
+    if(carrier && !seenU[plain(carrier)]){ seenU[plain(carrier)] = 1; jobs.push(put('places', {id:'u_seed' + n, name:carrier, city:dest, address:'', phone:'', gps:'', photo:null, note:'', createdAt:1000 + n})); }
+  });
+  await Promise.all(jobs); curList = L.id;
+  try{ localStorage.setItem('envSeeded', '1'); localStorage.setItem('envCurList', L.id); }catch(e){}
+}
+
 /* ===== arranque ===== */
 async function init(){
   try{
     idb = await openDB();
     for(const s of STORES) S[s] = await dbAll(s);
+    await seedFirstRun();
   }catch(e){ console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div style="padding:20px;color:#B3261E;font-weight:800;">Este navegador no permite guardar datos. Abre la app en Chrome o Safari (no en modo privado).</div>'); return; }
   ensureList(); renderAll();
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

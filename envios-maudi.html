@@ -216,6 +216,7 @@
   <div class="f"><label>Productos</label><div id="shItems"></div><button type="button" class="btn ghost full" id="shAddItem">+ Añadir otro producto</button></div>
   <div class="f"><label>Destino</label><input type="text" id="shDest" placeholder="Ej: Local, Potosí, Oruro" autocomplete="off"><div class="chips2" id="shDestChips"></div></div>
   <div class="f"><label>Transportadora / flota</label><input type="text" id="shCarrier" list="dlPlaces" placeholder="Ej: La Querida" autocomplete="off"><div class="chips2" id="shCarrierChips"></div></div>
+  <div class="f"><label>Teléfono de la transportadora</label><input type="tel" id="shCarrierPhone" placeholder="Ej: 33456789" autocomplete="off"></div>
   <div class="f"><label>Dirección / referencia</label><input type="text" id="shAddress" placeholder="Ej: calle, mutualista, agencia…" autocomplete="off"></div>
   <div class="f"><label>Ubicación (GPS o enlace de mapa)</label>
     <div class="gps"><input type="text" id="shGps" placeholder="Pega un enlace o usa tu ubicación" autocomplete="off"><button type="button" id="shGpsBtn">📍 Mi ubicación</button><button type="button" id="shGpsOpen">🗺️</button></div>
@@ -518,6 +519,8 @@ function fillFromPlace(force){
   const p = S.places.find(x => plain(x.name) === plain($('shCarrier').value)); if(!p) return;
   if(p.address && (force || !$('shAddress').value.trim())) $('shAddress').value = p.address;
   if(p.gps && (force || !$('shGps').value.trim())) $('shGps').value = p.gps;
+  if(p.phone && (force || !$('shCarrierPhone').value.trim())) $('shCarrierPhone').value = p.phone;
+  if(p.photo && (force || !shPhoto)){ shPhoto = p.photo; shPhotoUI(); }
 }
 $('shCarrierChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; $('shCarrier').value = b.dataset.c; carrierChips(); fillFromPlace(true); });
 $('shCarrier').addEventListener('change', () => fillFromPlace(true));
@@ -548,6 +551,7 @@ function openShipForm(id){
   shItems = r && r.items && r.items.length ? r.items.map(i => ({name:i.name, qty:i.qty})) : [blankItem()]; renderItems();
   $('shDest').value = r ? (r.dest || '') : 'Local'; $('shCarrier').value = r ? (r.carrier || '') : '';
   $('shAddress').value = r ? (r.address || '') : ''; $('shGps').value = r ? (r.gps || '') : '';
+  { const pl0 = r && r.carrier ? S.places.find(x => plain(x.name) === plain(r.carrier)) : null; $('shCarrierPhone').value = pl0 ? (pl0.phone || '') : ''; }
   shPhoto = r ? (r.photo || null) : null; shPhotoUI();
   const L = curListObj(); $('shDate').value = r ? (r.date || '') : (L && L.date >= today() ? L.date : today()); $('shTime').value = r ? (r.time || '') : '';
   shPay = r ? (r.pay || 'paid') : 'paid'; $('shSaldo').value = r && r.pay === 'debt' ? r.saldo : ''; markPay();
@@ -571,10 +575,13 @@ $('shSave').onclick = async () => {
   const k = ckey(phone);                                        // contacto
   if(k.length >= 7){ const c = S.contacts.find(x => x.id === k); jobs.push(put('contacts', c ? Object.assign({}, c, {name:c.name || name}) : {id:k, name, phone, note:'', createdAt:Date.now()})); }
   items.forEach(i => { if(!S.products.some(p => plain(p.name) === plain(i.name))) jobs.push(put('products', {id:uid('p'), name:i.name, note:'', createdAt:Date.now()})); });   // productos
-  if(carrier){   // transportadora: se crea o se completa con la dirección y el GPS del envío
-    const pl = S.places.find(p => plain(p.name) === plain(carrier)), ad = $('shAddress').value.trim(), gp = $('shGps').value.trim();
-    if(!pl) jobs.push(put('places', {id:uid('u'), name:carrier, city:dest, address:ad, phone:'', gps:gp, photo:null, note:'', createdAt:Date.now()}));
-    else if((!pl.address && ad) || (!pl.gps && gp)) jobs.push(put('places', Object.assign({}, pl, {address:pl.address || ad, gps:pl.gps || gp})));
+  if(carrier){   // transportadora: se crea o se completa con dirección, GPS, teléfono y foto
+    const pl = S.places.find(p => plain(p.name) === plain(carrier)), ad = $('shAddress').value.trim(), gp = $('shGps').value.trim(), cp = $('shCarrierPhone').value.trim();
+    if(!pl) jobs.push(put('places', {id:uid('u'), name:carrier, city:dest, address:ad, phone:cp, gps:gp, photo:shPhoto || null, note:'', createdAt:Date.now()}));
+    else {
+      const up = {address:pl.address || ad, gps:pl.gps || gp, phone:cp || pl.phone || '', photo:pl.photo || shPhoto || null};
+      if(up.address !== pl.address || up.gps !== pl.gps || up.phone !== (pl.phone || '') || up.photo !== (pl.photo || null)) jobs.push(put('places', Object.assign({}, pl, up)));
+    }
   }
   await Promise.all(jobs); curList = DL.id; try{ localStorage.setItem('envCurList', curList); }catch(e){}
   closeSheet(); renderEnv();

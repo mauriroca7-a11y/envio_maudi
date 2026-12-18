@@ -137,6 +137,7 @@
   <div class="chips" id="listChips"></div>
   <div class="row-btns"><button class="btn amber" id="addShipBtn">+ Agregar envío</button><button class="btn ghost" id="editListBtn">✏️ Esta lista</button></div>
   <input type="search" class="search" id="envQ" placeholder="🔍 Buscar en todos los envíos: nombre, teléfono, producto, destino…" autocomplete="off">
+  <div class="hint" id="rollNote" style="display:none;color:#B3261E;"></div>
   <div class="stats" id="envStats"></div>
   <div class="chips" id="envFilter"></div>
   <div class="hint">👉 Desliza la tabla hacia la derecha para ver todas las columnas. Toca el cuadro ✔ para marcar como entregado.</div>
@@ -382,6 +383,26 @@ function groupShips(rows){
   m.forEach(g => g.rows.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || (a.createdAt || 0) - (b.createdAt || 0)));
   return Array.from(m.values()).sort((a, b) => ((b.local ? 1 : 0) - (a.local ? 1 : 0)) || a.name.localeCompare(b.name, 'es', {sensitivity:'base'}));
 }
+/* lista de un día (si no existe, se crea) */
+function listForDate(d){
+  let L = S.lists.find(l => l.date === d);
+  if(!L){ L = {id:uid('l'), name:'Envíos ' + dLabel(d), date:d, createdAt:Date.now()}; put('lists', L); }
+  return L;
+}
+/* los envíos no entregados de días anteriores pasan solos al día de hoy */
+let rolledN = 0;
+async function rollover(){
+  const t = today(), pend = S.ships.filter(r => !r.done && r.date && r.date < t);
+  if(!pend.length) return false;
+  const L = listForDate(t), jobs = [];
+  pend.forEach(r => {
+    const days = Math.max(1, Math.round((Date.parse(t) - Date.parse(r.date)) / 86400000));
+    jobs.push(put('ships', Object.assign({}, r, {listId:L.id, date:t, origDate:r.origDate || r.date, carried:(r.carried || 0) + days})));
+  });
+  await Promise.all(jobs); rolledN = pend.length; curList = L.id;
+  try{ localStorage.setItem('envCurList', curList); }catch(e){}
+  return true;
+}
 function shipMatches(r, q){
   const words = plain(q).split(/\s+/).filter(Boolean), qd = q.replace(/\D/g, '');
   const t = plain([r.name, r.phone, r.dest, r.carrier, r.address, r.note].concat((r.items || []).map(i => i.name)).join(' '));
@@ -397,6 +418,7 @@ function renderEnv(){
   $('envStats').innerHTML = `<div class="stat"><b>${nd} / ${all.length}</b><span>Entregados</span></div><div class="stat"><b>${all.length - nd}</b><span>Por entregar</span></div><div class="stat"><b style="color:#B3261E">${bs(cobrar)}</b><span>Por cobrar</span></div>`;
   $('envFilter').innerHTML = q ? `<span class="hint">🔍 Resultados en todas las listas (${all.length})</span>` : [['all','Todos (' + all.length + ')'],['pend','Por entregar (' + (all.length - nd) + ')'],['done','Entregados (' + nd + ')']].map(([k, l]) => `<button class="chip ${filt === k ? 'on' : ''}" data-filt="${k}">${l}</button>`).join('');
   const vis = all.filter(r => q || filt === 'all' || (filt === 'done' ? r.done : !r.done));
+  const rn = $('rollNote'); rn.style.display = rolledN ? '' : 'none'; rn.textContent = rolledN ? '↪ ' + rolledN + ' envío' + (rolledN === 1 ? '' : 's') + ' pendiente' + (rolledN === 1 ? '' : 's') + ' de días anteriores ' + (rolledN === 1 ? 'pasó' : 'pasaron') + ' a hoy. Márcalos como entregados o cámbiales la fecha.' : '';
   const wrap = $('envTable'), sl = wrap.scrollLeft, sy = window.scrollY;
   let rows = '';
   groupShips(vis).forEach(g => {
@@ -405,7 +427,7 @@ function renderEnv(){
       const tel = String(r.phone || '').replace(/[^\d+]/g, ''), mh = mapHref(r.gps), lst = q ? S.lists.find(l => l.id === r.listId) : null;
       rows += `<tr class="${r.done ? 'done' : ''}">
         <td class="c1"><input type="checkbox" class="ck" data-done="${esc(r.id)}" ${r.done ? 'checked' : ''}></td>
-        <td class="c2"><div class="nm">${esc(r.name)}</div>${lst ? `<div class="sub">${esc(lst.name)}</div>` : ''}</td>
+        <td class="c2"><div class="nm">${esc(r.name)}</div>${r.origDate && !r.done ? `<div class="sub" style="color:#B3261E">↪ Pendiente desde ${esc(dLabel(r.origDate))}</div>` : ''}${lst ? `<div class="sub">${esc(lst.name)}</div>` : ''}</td>
         <td class="tel">${r.phone ? esc(r.phone) + `<br><a class="lk" href="${esc(waHref(r.phone))}" target="_blank" rel="noopener">💬 WhatsApp</a>` + (tel ? `<a class="lk b" href="tel:${esc(tel)}">📞</a>` : '') : '<span class="sub">Sin teléfono</span>'}</td>
         <td class="prod">${(r.items || []).map(i => esc(itemText(i))).join('<br>')}</td>
         <td><b>${esc(r.dest || 'Local')}</b>${r.address ? `<div class="sub">${esc(r.address)}</div>` : ''}</td>
@@ -492,9 +514,15 @@ function carrierChips(){
   $('shCarrierChips').innerHTML = ps.map(p => `<button type="button" class="${plain(p.name) === cur ? 'on' : ''}" data-c="${esc(p.name)}">${esc(p.name)}${p.city ? ' · ' + esc(p.city) : ''}</button>`).join('');
 }
 $('shDestChips').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(!b) return; $('shDest').value = b.dataset.d; destChips(); carrierChips(); });
-$('shCarrierChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; $('shCarrier').value = b.dataset.c; carrierChips(); });
+function fillFromPlace(force){
+  const p = S.places.find(x => plain(x.name) === plain($('shCarrier').value)); if(!p) return;
+  if(p.address && (force || !$('shAddress').value.trim())) $('shAddress').value = p.address;
+  if(p.gps && (force || !$('shGps').value.trim())) $('shGps').value = p.gps;
+}
+$('shCarrierChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; $('shCarrier').value = b.dataset.c; carrierChips(); fillFromPlace(true); });
+$('shCarrier').addEventListener('change', () => fillFromPlace(true));
 $('shDest').addEventListener('input', () => { destChips(); carrierChips(); });
-$('shCarrier').addEventListener('input', carrierChips);
+$('shCarrier').addEventListener('input', () => { carrierChips(); fillFromPlace(false); });
 function markPay(){ document.querySelectorAll('#shPaySeg button').forEach(b => b.classList.toggle('on', b.dataset.v === shPay)); $('shSaldoBox').style.display = shPay === 'debt' ? '' : 'none'; }
 document.querySelectorAll('#shPaySeg button').forEach(b => b.onclick = () => { shPay = b.dataset.v; markPay(); });
 function shPhotoUI(){ const pv = $('shPhotoPv'); pv.style.display = shPhoto ? 'block' : 'none'; if(shPhoto){ pv.src = shPhoto; pv.dataset.zoom = ''; } $('shPhotoDel').style.display = shPhoto ? '' : 'none'; }
@@ -521,7 +549,7 @@ function openShipForm(id){
   $('shDest').value = r ? (r.dest || '') : 'Local'; $('shCarrier').value = r ? (r.carrier || '') : '';
   $('shAddress').value = r ? (r.address || '') : ''; $('shGps').value = r ? (r.gps || '') : '';
   shPhoto = r ? (r.photo || null) : null; shPhotoUI();
-  const L = curListObj(); $('shDate').value = r ? (r.date || '') : (L ? L.date : tomorrow()); $('shTime').value = r ? (r.time || '') : '';
+  const L = curListObj(); $('shDate').value = r ? (r.date || '') : (L && L.date >= today() ? L.date : today()); $('shTime').value = r ? (r.time || '') : '';
   shPay = r ? (r.pay || 'paid') : 'paid'; $('shSaldo').value = r && r.pay === 'debt' ? r.saldo : ''; markPay();
   $('shNote').value = r ? (r.note || '') : '';
   destChips(); carrierChips(); openSheet('sheetShip');
@@ -534,15 +562,22 @@ $('shSave').onclick = async () => {
   const dest = $('shDest').value.trim() || 'Local', carrier = $('shCarrier').value.trim(), saldo = parseFloat($('shSaldo').value) || 0;
   if(shPay === 'debt' && !(saldo > 0)){ alert('Escribe el saldo a cobrar, o elige «En espera»'); return; }
   const old = shEdit ? S.ships.find(x => x.id === shEdit) : null;
-  const rec = {id:old ? old.id : uid('e'), listId:old ? old.listId : curList, name, phone, items, dest, carrier, address:$('shAddress').value.trim(), gps:$('shGps').value.trim(), photo:shPhoto || null,
-    date:$('shDate').value || (curListObj() || {}).date || tomorrow(), time:$('shTime').value, pay:shPay, note:$('shNote').value.trim(), done:old ? !!old.done : false, createdAt:old ? old.createdAt : Date.now()};
+  const dateV = $('shDate').value || (curListObj() || {}).date || tomorrow(), DL = listForDate(dateV);
+  const rec = {id:old ? old.id : uid('e'), listId:DL.id, name, phone, items, dest, carrier, address:$('shAddress').value.trim(), gps:$('shGps').value.trim(), photo:shPhoto || null,
+    date:dateV, time:$('shTime').value, pay:shPay, note:$('shNote').value.trim(), done:old ? !!old.done : false, createdAt:old ? old.createdAt : Date.now()};
   if(shPay === 'debt') rec.saldo = saldo;
+  if(old && old.origDate && old.date === dateV){ rec.origDate = old.origDate; rec.carried = old.carried || 0; }   // si le cambias la fecha, deja de figurar como arrastrado
   const jobs = [put('ships', rec)];
   const k = ckey(phone);                                        // contacto
   if(k.length >= 7){ const c = S.contacts.find(x => x.id === k); jobs.push(put('contacts', c ? Object.assign({}, c, {name:c.name || name}) : {id:k, name, phone, note:'', createdAt:Date.now()})); }
   items.forEach(i => { if(!S.products.some(p => plain(p.name) === plain(i.name))) jobs.push(put('products', {id:uid('p'), name:i.name, note:'', createdAt:Date.now()})); });   // productos
-  if(carrier && !S.places.some(p => plain(p.name) === plain(carrier))) jobs.push(put('places', {id:uid('u'), name:carrier, city:dest, address:'', phone:'', gps:'', photo:null, note:'', createdAt:Date.now()}));   // transportadora
-  await Promise.all(jobs); closeSheet(); renderEnv();
+  if(carrier){   // transportadora: se crea o se completa con la dirección y el GPS del envío
+    const pl = S.places.find(p => plain(p.name) === plain(carrier)), ad = $('shAddress').value.trim(), gp = $('shGps').value.trim();
+    if(!pl) jobs.push(put('places', {id:uid('u'), name:carrier, city:dest, address:ad, phone:'', gps:gp, photo:null, note:'', createdAt:Date.now()}));
+    else if((!pl.address && ad) || (!pl.gps && gp)) jobs.push(put('places', Object.assign({}, pl, {address:pl.address || ad, gps:pl.gps || gp})));
+  }
+  await Promise.all(jobs); curList = DL.id; try{ localStorage.setItem('envCurList', curList); }catch(e){}
+  closeSheet(); renderEnv();
 };
 $('expCsv').onclick = () => {
   const L = curListObj(), rows = S.ships.filter(r => r.listId === curList);
@@ -746,11 +781,13 @@ async function init(){
     idb = await openDB();
     for(const s of STORES) S[s] = await dbAll(s);
     await seedFirstRun();
+    await rollover();
   }catch(e){ console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div style="padding:20px;color:#B3261E;font-weight:800;">Este navegador no permite guardar datos. Abre la app en Chrome o Safari (no en modo privado).</div>'); return; }
   ensureList(); renderAll();
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 init();
+document.addEventListener('visibilitychange', async () => { if(!document.hidden && idb && await rollover()) renderAll(); });
 if('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 
 /* ===== aviso «Instalar» (10 segundos) ===== */

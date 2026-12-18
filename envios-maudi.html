@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B2545">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Envíos Maudi">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Envíos Maudi</title>
+<style>
+  :root{--navy:#0B2545;--blue:#1B4B8A;--sky:#3E92CC;--paper:#F2F6FB;--amber:#F4A300;--line:#D8E3F0;--muted:#5C7195;--ok:#1D7A3C;--bad:#B3261E;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--paper);color:var(--navy);padding-bottom:92px;min-height:100vh;}
+  body.noscroll{overflow:hidden;}
+  h1,h2,h3{font-weight:800;text-transform:uppercase;letter-spacing:.03em;}
+  header{background:linear-gradient(135deg,#0B2545,#1B4B8A 60%,#3E92CC);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;}
+  header .logo{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);flex-shrink:0;}
+  header h1{font-size:20px;line-height:1.1;}
+  header p{font-size:12px;opacity:.85;margin-top:2px;}
+  .page{display:none;padding:14px;max-width:1100px;margin:0 auto;}
+  .page.on{display:block;}
+  .btn{padding:12px 16px;font-size:15px;font-weight:800;border:2px solid var(--blue);background:var(--blue);color:#fff;border-radius:12px;cursor:pointer;}
+  .btn.amber{background:var(--amber);border-color:var(--amber);color:var(--navy);}
+  .btn.ghost{background:#fff;color:var(--blue);}
+  .btn.danger{background:#fff;border-color:#F3C0C0;color:var(--bad);}
+  .btn.full{width:100%;}
+  .btn:disabled{opacity:.6;}
+  .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+  .row-btns .btn{flex:1;}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch;}
+  .chip{flex-shrink:0;padding:9px 14px;font-size:14px;font-weight:700;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:20px;cursor:pointer;white-space:nowrap;}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .chip.new{background:var(--amber);border-color:var(--amber);}
+  .search{width:100%;padding:13px 16px;font-size:16px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);margin:8px 0;}
+  .search:focus,.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--sky);}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 10px;}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;}
+  .stat b{display:block;font-size:18px;color:var(--blue);}
+  .stat span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;}
+  .hint{font-size:13px;color:var(--muted);font-weight:600;margin:6px 0;}
+  .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;-webkit-overflow-scrolling:touch;margin-bottom:12px;}
+  table{border-collapse:separate;border-spacing:0;min-width:1350px;width:100%;font-size:14px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:11px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;}
+  td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top;background:#fff;}
+  .c1{position:sticky;left:0;width:64px;min-width:64px;z-index:2;text-align:center;}
+  .c2{position:sticky;left:64px;min-width:160px;z-index:2;box-shadow:3px 0 5px rgba(11,37,69,.08);}
+  th.c1,th.c2{z-index:3;}
+  tr.grp td{background:#E6EEF9;font-weight:800;text-transform:uppercase;letter-spacing:.04em;}
+  tr.grp .gt{position:sticky;left:12px;display:inline-block;}
+  tr.done td{background:#EEF8F1;color:#6b8f78;}
+  tr.done .nm{text-decoration:line-through;}
+  input[type=checkbox].ck{width:28px;height:28px;accent-color:#1D7A3C;cursor:pointer;}
+  .nm{font-weight:800;font-size:15px;}
+  .sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .tel{white-space:nowrap;font-weight:700;}
+  .lk{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;text-decoration:none;padding:4px 9px;border-radius:8px;border:1.5px solid #25D366;color:#128C4A;margin-right:4px;background:#fff;}
+  .lk.b{border-color:var(--blue);color:var(--blue);}
+  .prod{min-width:230px;line-height:1.45;}
+  .when{white-space:nowrap;font-weight:700;}
+  .pay-ok{color:var(--ok);font-weight:800;white-space:nowrap;} .pay-debt{color:var(--bad);font-weight:800;white-space:nowrap;} .pay-wait{color:#B4690E;font-weight:800;white-space:nowrap;}
+  .flag{background:#FFF6E8;border:1.5px solid var(--amber);border-radius:8px;padding:2px 7px;font-size:12px;font-weight:700;color:#8A5200;display:inline-block;}
+  .carrier{font-weight:800;color:var(--blue);}
+  .thumb{width:46px;height:46px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;display:block;}
+  .act{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;font-size:15px;cursor:pointer;margin-right:4px;}
+  .card2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;}
+  .card2 .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+  .card2 .t{font-weight:800;font-size:16px;}
+  .card2 .m{font-size:13px;color:var(--muted);font-weight:600;margin-top:3px;word-break:break-word;}
+  .card2 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;}
+  .card2 img.big{width:100%;max-height:170px;object-fit:cover;border-radius:10px;margin-top:8px;cursor:zoom-in;border:1px solid var(--line);}
+  .pill{font-size:11px;font-weight:800;padding:3px 9px;border-radius:12px;background:#E6EEF9;color:var(--blue);white-space:nowrap;}
+  .empty{text-align:center;padding:40px 16px;color:var(--muted);}
+  .empty h3{color:var(--navy);margin-bottom:6px;font-size:18px;}
+  /* ventanas */
+  .sheet{display:none;position:fixed;inset:0;z-index:100;background:rgba(11,37,69,.6);align-items:flex-end;justify-content:center;}
+  .sheet.on{display:flex;}
+  .sheet .card{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:22px 18px 26px;position:relative;}
+  .sheet .card h2{font-size:20px;margin-bottom:16px;padding-right:40px;}
+  .x{position:absolute;top:12px;right:14px;width:40px;height:40px;border:none;background:var(--paper);border-radius:50%;font-size:26px;color:var(--muted);cursor:pointer;}
+  .f{margin-bottom:14px;}
+  .f label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+  .f input,.f select,.f textarea{width:100%;padding:12px 13px;font-size:16px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-family:inherit;}
+  .f input[type=file]{padding:9px;font-size:14px;}
+  .hint2{font-size:12px;color:var(--muted);font-weight:600;margin-top:5px;}
+  .two{display:flex;gap:8px;} .two>*{flex:1;min-width:0;}
+  .gps{display:flex;gap:6px;} .gps input{flex:1;min-width:0;} .gps button{padding:0 12px;font-size:13px;font-weight:800;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;cursor:pointer;}
+  .chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .chips2 button{padding:7px 12px;font-size:13px;font-weight:700;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:18px;cursor:pointer;}
+  .chips2 button.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .seg{display:flex;gap:6px;} .seg button{flex:1;padding:11px 4px;font-size:13px;font-weight:800;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;cursor:pointer;}
+  .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .irow{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:8px;display:flex;gap:6px;align-items:center;}
+  .irow input{padding:10px;font-size:15px;border:2px solid var(--line);border-radius:8px;min-width:0;background:#fff;color:var(--navy);}
+  .irow .iq{width:64px;flex:none;text-align:center;} .irow .in{flex:1;}
+  .irow button{border:none;background:none;color:var(--bad);font-size:20px;cursor:pointer;padding:4px 6px;}
+  .pv{max-width:100%;max-height:200px;border-radius:10px;border:1px solid var(--line);margin-top:8px;display:block;cursor:zoom-in;}
+  .mini{margin-top:8px;padding:9px 12px;font-size:13px;font-weight:800;border:2px solid #F3C0C0;background:#fff;color:var(--bad);border-radius:10px;cursor:pointer;}
+  .acts2{display:flex;gap:8px;margin-top:18px;} .acts2 .btn{flex:1;}
+  /* menú de abajo */
+  #nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 14px rgba(11,37,69,.08);}
+  #nav button{flex:1;border:none;background:none;padding:9px 2px 8px;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;}
+  #nav button span{display:block;font-size:22px;line-height:1.2;}
+  #nav button.on{color:var(--blue);background:#EAF1FB;}
+  /* foto grande */
+  #lb{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.94);align-items:center;justify-content:center;}
+  #lb.on{display:flex;}
+  #lb img{max-width:100%;max-height:100%;object-fit:contain;}
+  #lbX{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;border:none;background:rgba(255,255,255,.2);color:#fff;font-size:30px;cursor:pointer;}
+  #lbDl{position:absolute;top:12px;right:70px;height:48px;padding:0 16px;border-radius:24px;border:none;background:#16A34A;color:#fff;font-weight:800;font-size:15px;cursor:pointer;}
+  /* aviso instalar */
+  #instBar{position:fixed;top:10px;left:50%;width:min(94vw,440px);transform:translateX(-50%) translateY(-170%);z-index:900;background:#0B2545;color:#fff;border-radius:18px;padding:14px 14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.25);transition:transform .35s ease;overflow:hidden;}
+  #instBar.on{transform:translateX(-50%) translateY(0);}
+  #instBar .ib-row{display:flex;align-items:center;gap:12px;}
+  #instBar img{width:44px;height:44px;border-radius:50%;}
+  #instBar b{display:block;font-size:18px;text-transform:uppercase;letter-spacing:.02em;}
+  #instBar span{display:block;font-size:13px;opacity:.85;margin-top:2px;line-height:1.3;}
+  #instBar .ib-btns{display:flex;gap:10px;margin-top:12px;}
+  #instBar .ib-btns button{flex:1;padding:13px 8px;font-size:16px;font-weight:800;border:none;border-radius:12px;cursor:pointer;text-transform:uppercase;}
+  #instYes{background:#16A34A;color:#fff;} #instNo{background:rgba(255,255,255,.16);color:#fff;}
+  #instBar .ib-bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#F5A623;transform-origin:left;animation:ibshrink 10s linear forwards;}
+  @keyframes ibshrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo" src="icon-192.png" alt="Maudi">
+  <div><h1>Envíos Maudi</h1><p id="subt">Lista de envíos · funciona sin internet</p></div>
+</header>
+
+<!-- ENVÍOS -->
+<section class="page on" id="pgEnv">
+  <div class="chips" id="listChips"></div>
+  <div class="row-btns"><button class="btn amber" id="addShipBtn">+ Agregar envío</button><button class="btn ghost" id="editListBtn">✏️ Esta lista</button></div>
+  <input type="search" class="search" id="envQ" placeholder="🔍 Buscar en todos los envíos: nombre, teléfono, producto, destino…" autocomplete="off">
+  <div class="stats" id="envStats"></div>
+  <div class="chips" id="envFilter"></div>
+  <div class="hint">👉 Desliza la tabla hacia la derecha para ver todas las columnas. Toca el cuadro ✔ para marcar como entregado.</div>
+  <div class="wrap" id="envTable"></div>
+  <div class="row-btns"><button class="btn ghost" id="expCsv">⬇ Exportar esta lista (Excel/CSV)</button></div>
+</section>
+
+<!-- CONTACTOS -->
+<section class="page" id="pgCon">
+  <div class="row-btns"><button class="btn amber" id="addConBtn">+ Agregar contacto</button></div>
+  <input type="search" class="search" id="conQ" placeholder="🔍 Buscar por nombre o teléfono…" autocomplete="off">
+  <div class="hint" id="conSum"></div>
+  <div id="conList"></div>
+</section>
+
+<!-- UBICACIONES -->
+<section class="page" id="pgPla">
+  <div class="row-btns"><button class="btn amber" id="addPlaBtn">+ Agregar ubicación / transportadora</button></div>
+  <input type="search" class="search" id="plaQ" placeholder="🔍 Buscar transportadora, ciudad o dirección…" autocomplete="off">
+  <div class="hint" id="plaSum"></div>
+  <div id="plaList"></div>
+</section>
+
+<!-- PRODUCTOS -->
+<section class="page" id="pgPro">
+  <div class="row-btns"><button class="btn amber" id="addProBtn">+ Agregar producto</button></div>
+  <input type="search" class="search" id="proQ" placeholder="🔍 Buscar producto…" autocomplete="off">
+  <div class="hint" id="proSum"></div>
+  <div id="proList"></div>
+</section>
+
+<!-- MÁS -->
+<section class="page" id="pgMas">
+  <div class="card2"><div class="t">💾 Respaldo de tus datos</div>
+    <div class="m">Tus datos se guardan en este celular. Haz un respaldo de vez en cuando por si cambias de celular o borras el navegador.</div>
+    <div class="acts"><button class="btn" id="bkExport">⬇ Guardar respaldo</button><button class="btn ghost" id="bkImport">⬆ Cargar respaldo</button></div>
+    <input type="file" id="bkFile" accept="application/json,.json" style="display:none">
+    <div class="m" id="bkInfo"></div>
+  </div>
+  <div class="card2"><div class="t">🔒 Que no se borren</div>
+    <div class="m">Pide al celular que no borre los datos de esta app cuando le falte espacio.</div>
+    <div class="acts"><button class="btn ghost" id="persistBtn">Proteger mis datos</button></div>
+    <div class="m" id="persistInfo"></div>
+  </div>
+  <div class="card2"><div class="t">📊 Lo que tienes guardado</div><div class="m" id="countInfo"></div></div>
+  <div class="card2"><div class="t">🗑 Borrar todo</div>
+    <div class="m">Elimina todas las listas, envíos, contactos, ubicaciones y productos de este celular.</div>
+    <div class="acts"><button class="btn danger" id="wipeBtn">Borrar todos los datos</button></div>
+  </div>
+  <div class="hint" style="text-align:center;">Envíos Maudi · versión 1</div>
+</section>
+
+<nav id="nav">
+  <button data-t="Env" class="on"><span>📦</span>Envíos</button>
+  <button data-t="Con"><span>📇</span>Contactos</button>
+  <button data-t="Pla"><span>📍</span>Ubicaciones</button>
+  <button data-t="Pro"><span>🧸</span>Productos</button>
+  <button data-t="Mas"><span>⚙️</span>Más</button>
+</nav>
+
+<!-- VENTANA: LISTA -->
+<div class="sheet" id="sheetList"><div class="card">
+  <button class="x" data-close>&times;</button>
+  <h2 id="liTitle">Nueva lista</h2>
+  <div class="f"><label>Nombre</label><input type="text" id="liName" placeholder="Ej: Viernes 18 dic"></div>
+  <div class="f"><label>Fecha de los envíos</label><input type="date" id="liDate"></div>
+  <div class="acts2"><button class="btn danger" id="liDel" style="display:none;">🗑 Eliminar</button><button class="btn" id="liSave">Guardar</button></div>
+</div></div>
+
+<!-- VENTANA: ENVÍO -->
+<div class="sheet" id="sheetShip"><div class="card">
+  <button class="x" data-close>&times;</button>
+  <h2 id="shTitle">Nuevo envío</h2>
+  <div class="f"><label>Teléfono</label><input type="tel" id="shPhone" placeholder="Ej: 70012345" autocomplete="off"><div class="hint2" id="shPhoneHint"></div></div>
+  <div class="f"><label>Nombre del cliente</label><input type="text" id="shName" list="dlContacts" placeholder="Nombre" autocomplete="off"></div>
+  <div class="f"><label>Productos</label><div id="shItems"></div><button type="button" class="btn ghost full" id="shAddItem">+ Añadir otro producto</button></div>
+  <div class="f"><label>Destino</label><input type="text" id="shDest" placeholder="Ej: Local, Potosí, Oruro" autocomplete="off"><div class="chips2" id="shDestChips"></div></div>
+  <div class="f"><label>Transportadora / flota</label><input type="text" id="shCarrier" list="dlPlaces" placeholder="Ej: La Querida" autocomplete="off"><div class="chips2" id="shCarrierChips"></div></div>
+  <div class="f"><label>Dirección / referencia</label><input type="text" id="shAddress" placeholder="Ej: calle, mutualista, agencia…" autocomplete="off"></div>
+  <div class="f"><label>Ubicación (GPS o enlace de mapa)</label>
+    <div class="gps"><input type="text" id="shGps" placeholder="Pega un enlace o usa tu ubicación" autocomplete="off"><button type="button" id="shGpsBtn">📍 Mi ubicación</button><button type="button" id="shGpsOpen">🗺️</button></div>
+  </div>
+  <div class="f"><label>Foto (paquete, guía, agencia…)</label><input type="file" id="shPhotoIn" accept="image/*"><img class="pv" id="shPhotoPv" alt="" style="display:none;"><button type="button" class="mini" id="shPhotoDel" style="display:none;">🗑 Quitar foto</button></div>
+  <div class="f"><label>Para cuándo</label><div class="two"><input type="date" id="shDate"><input type="time" id="shTime"></div></div>
+  <div class="f"><label>Pago</label>
+    <div class="seg" id="shPaySeg"><button type="button" data-v="paid">✅ Pagado</button><button type="button" data-v="debt">🔴 Con saldo</button><button type="button" data-v="wait">⏳ En espera</button></div>
+    <div id="shSaldoBox" style="display:none;margin-top:8px;"><input type="number" step="0.01" min="0" inputmode="decimal" id="shSaldo" placeholder="Saldo a cobrar (Bs)"></div>
+  </div>
+  <div class="f"><label>Nota</label><input type="text" id="shNote" placeholder="Ej: recoge de la casa" autocomplete="off"></div>
+  <div class="acts2"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="shSave">Guardar</button></div>
+</div></div>
+
+<!-- VENTANA: CONTACTO -->
+<div class="sheet" id="sheetCon"><div class="card">
+  <button class="x" data-close>&times;</button>
+  <h2 id="coTitle">Nuevo contacto</h2>
+  <div class="f"><label>Nombre</label><input type="text" id="coName" placeholder="Nombre del cliente" autocomplete="off"></div>
+  <div class="f"><label>WhatsApp / Teléfono</label><input type="tel" id="coPhone" placeholder="Ej: 70012345" autocomplete="off"></div>
+  <div class="f"><label>Nota</label><input type="text" id="coNote" placeholder="Ej: compra por mayor" autocomplete="off"></div>
+  <div class="acts2"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="coSave">Guardar</button></div>
+</div></div>
+
+<!-- VENTANA: UBICACIÓN -->
+<div class="sheet" id="sheetPla"><div class="card">
+  <button class="x" data-close>&times;</button>
+  <h2 id="plTitle">Nueva ubicación</h2>
+  <div class="f"><label>Nombre (transportadora o lugar)</label><input type="text" id="plName" placeholder="Ej: Flota La Querida" autocomplete="off"></div>
+  <div class="f"><label>Ciudad / destino</label><input type="text" id="plCity" placeholder="Ej: Trinidad" autocomplete="off"></div>
+  <div class="f"><label>Dirección</label><input type="text" id="plAddress" placeholder="Ej: Terminal Bimodal, oficina 5" autocomplete="off"></div>
+  <div class="f"><label>Teléfono</label><input type="tel" id="plPhone" placeholder="Ej: 33456789" autocomplete="off"></div>
+  <div class="f"><label>Ubicación (GPS o enlace de mapa)</label>
+    <div class="gps"><input type="text" id="plGps" placeholder="Pega un enlace o usa tu ubicación" autocomplete="off"><button type="button" id="plGpsBtn">📍 Mi ubicación</button><button type="button" id="plGpsOpen">🗺️</button></div>
+  </div>
+  <div class="f"><label>Foto</label><input type="file" id="plPhotoIn" accept="image/*"><img class="pv" id="plPhotoPv" alt="" style="display:none;"><button type="button" class="mini" id="plPhotoDel" style="display:none;">🗑 Quitar foto</button></div>
+  <div class="f"><label>Nota</label><input type="text" id="plNote" placeholder="Ej: cierra a las 6 pm" autocomplete="off"></div>
+  <div class="acts2"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="plSave">Guardar</button></div>
+</div></div>
+
+<!-- VENTANA: PRODUCTO -->
+<div class="sheet" id="sheetPro"><div class="card">
+  <button class="x" data-close>&times;</button>
+  <h2 id="prTitle">Nuevo producto</h2>
+  <div class="f"><label>Nombre</label><input type="text" id="prName" placeholder="Ej: Auto chocón" autocomplete="off"></div>
+  <div class="f"><label>Nota</label><input type="text" id="prNote" placeholder="Opcional" autocomplete="off"></div>
+  <div class="hint2">Más adelante aquí podemos agregar los precios.</div>
+  <div class="acts2"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="prSave">Guardar</button></div>
+</div></div>
+
+<datalist id="dlContacts"></datalist>
+<datalist id="dlProducts"></datalist>
+<datalist id="dlPlaces"></datalist>
+
+<div id="lb"><button id="lbX" aria-label="Cerrar">&times;</button><button id="lbDl">⬇ Descargar</button><img id="lbImg" alt=""></div>
+
+<div id="instBar" role="dialog" aria-label="Instalar en tu celular"><div class="ib-row"><img src="icon-192.png" alt=""><div><b>Instala en tu celular</b><span id="instHint">Entra más rápido, como una app</span></div></div><div class="ib-btns"><button id="instYes" type="button">Instalar</button><button id="instNo" type="button">Rechazar</button></div><i class="ib-bar"></i></div>
+
+<script>
+'use strict';
+/* ===== utilidades ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const BO_MS = 4 * 3600000;                                   // hora de Bolivia (UTC-4)
+const today = () => new Date(Date.now() - BO_MS).toISOString().slice(0, 10);
+const tomorrow = () => new Date(Date.parse(today() + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const dLabel = d => { if(!d) return ''; const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : DIAS[t.getUTCDay()] + ' ' + t.getUTCDate() + ' ' + MESES[t.getUTCMonth()]; };
+const bs = n => 'Bs ' + Number(n || 0).toFixed(2);
+const ckey = p => { let d = String(p || '').replace(/\D/g, ''); if(d.length === 8) d = '591' + d; return d; };
+const waHref = p => 'https://wa.me/' + ckey(p);
+const uid = p => p + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+function mapHref(g){
+  g = String(g || '').trim(); if(!g) return '';
+  if(/^https?:\/\//i.test(g)) return g;
+  const m = g.match(/-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?/);
+  return m ? 'https://www.google.com/maps?q=' + encodeURIComponent(m[0].replace(/\s+/g, '')) : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g);
+}
+function compress(file, max, q){
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image();
+      im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', q)); };
+      im.onerror = () => no(new Error('foto')); im.src = r.result; };
+    r.onerror = () => no(new Error('foto')); r.readAsDataURL(file);
+  });
+}
+function getGps(btn, input){
+  if(!navigator.geolocation){ alert('Este celular no permite usar el GPS.'); return; }
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Buscando…';
+  navigator.geolocation.getCurrentPosition(p => { input.value = p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6); btn.disabled = false; btn.textContent = old; },
+    () => { alert('No se pudo obtener la ubicación. Activa el GPS y dale permiso a la app.'); btn.disabled = false; btn.textContent = old; },
+    {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+}
+function download(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+/* ===== base de datos en el celular (IndexedDB) ===== */
+const STORES = ['lists','ships','contacts','places','products'];
+let idb = null, S = {lists:[], ships:[], contacts:[], places:[], products:[]};
+function openDB(){
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('enviosMaudi', 1);
+    r.onupgradeneeded = () => STORES.forEach(s => { if(!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, {keyPath:'id'}); });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+const store = (s, m) => idb.transaction(s, m).objectStore(s);
+const dbAll = s => new Promise((ok, no) => { const q = store(s, 'readonly').getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const dbPut = (s, o) => new Promise((ok, no) => { const q = store(s, 'readwrite').put(o); q.onsuccess = () => ok(); q.onerror = () => no(q.error); });
+const dbDel = (s, id) => new Promise((ok, no) => { const q = store(s, 'readwrite').delete(id); q.onsuccess = () => ok(); q.onerror = () => no(q.error); });
+const dbClear = s => new Promise((ok, no) => { const q = store(s, 'readwrite').clear(); q.onsuccess = () => ok(); q.onerror = () => no(q.error); });
+const saveFail = e => { console.error(e); alert('No se pudo guardar en el celular. Puede que no quede espacio.'); };
+function put(s, o){ const a = S[s], i = a.findIndex(x => x.id === o.id); if(i >= 0) a[i] = o; else a.push(o); return dbPut(s, o).catch(saveFail); }
+function del(s, id){ S[s] = S[s].filter(x => x.id !== id); return dbDel(s, id).catch(saveFail); }
+
+/* ===== ventanas (el botón «atrás» del celular las cierra) ===== */
+const stack = [];
+function openSheet(id){ $(id).classList.add('on'); stack.push(id); history.pushState({s:id}, ''); document.body.classList.add('noscroll'); }
+function closeSheet(){ if(stack.length) history.back(); }
+window.addEventListener('popstate', () => { const id = stack.pop(); if(id) $(id).classList.remove('on'); if(!stack.length) document.body.classList.remove('noscroll'); });
+document.addEventListener('click', e => { if(e.target.closest('[data-close]')) closeSheet(); });
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if(e.target === s) closeSheet(); }));
+
+/* foto en grande */
+let lbSrc = '';
+function lb(src){ if(!src) return; lbSrc = src; $('lbImg').src = src; $('lb').classList.add('on'); stack.push('lb'); history.pushState({s:'lb'}, ''); }
+$('lbX').onclick = () => closeSheet();
+$('lb').addEventListener('click', e => { if(e.target === $('lb')) closeSheet(); });
+$('lbDl').onclick = e => { e.stopPropagation(); fetch(lbSrc).then(r => r.blob()).then(b => download('foto-envio.jpg', b)).catch(() => alert('No se pudo descargar la foto.')); };
+document.addEventListener('click', e => { const t = e.target.closest('[data-zoom]'); if(t) lb(t.dataset.zoom || t.getAttribute('src')); });
+
+/* ===== pestañas ===== */
+let tab = 'Env';
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  renderAll(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.t)));
+function renderAll(){ ({Env:renderEnv, Con:renderCon, Pla:renderPla, Pro:renderPro, Mas:renderMas})[tab](); }
+
+/* ===== LISTAS + ENVÍOS ===== */
+let curList = null, filt = 'all';
+try{ curList = localStorage.getItem('envCurList'); }catch(e){}
+const curListObj = () => S.lists.find(l => l.id === curList) || null;
+function ensureList(){
+  if(!S.lists.length){ const d = tomorrow(); const l = {id:uid('l'), name:'Envíos ' + dLabel(d), date:d, createdAt:Date.now()}; S.lists.push(l); dbPut('lists', l).catch(saveFail); curList = l.id; }
+  if(!curListObj()){ const s = S.lists.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.createdAt - a.createdAt); curList = s[0].id; }
+  try{ localStorage.setItem('envCurList', curList); }catch(e){}
+}
+const isLocal = d => { const k = plain(d); return !k || k === 'local' || k.indexOf('local') === 0; };
+const itemText = it => it.qty + ' × ' + it.name;
+function payHtml(r){
+  if(r.pay === 'debt') return '<span class="pay-debt">🔴 Cobrar ' + bs(r.saldo) + '</span>';
+  if(r.pay === 'wait') return '<span class="pay-wait">⏳ Saldo en espera</span>';
+  return '<span class="pay-ok">✅ Pagado</span>';
+}
+function groupShips(rows){
+  const m = new Map();
+  rows.forEach(r => { const dest = r.dest || 'Local', k = isLocal(dest) ? 'local' : plain(dest); if(!m.has(k)) m.set(k, {key:k, name:k === 'local' ? 'Local (Santa Cruz)' : dest, local:k === 'local', rows:[]}); m.get(k).rows.push(r); });
+  m.forEach(g => g.rows.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || (a.createdAt || 0) - (b.createdAt || 0)));
+  return Array.from(m.values()).sort((a, b) => ((b.local ? 1 : 0) - (a.local ? 1 : 0)) || a.name.localeCompare(b.name, 'es', {sensitivity:'base'}));
+}
+function shipMatches(r, q){
+  const words = plain(q).split(/\s+/).filter(Boolean), qd = q.replace(/\D/g, '');
+  const t = plain([r.name, r.phone, r.dest, r.carrier, r.address, r.note].concat((r.items || []).map(i => i.name)).join(' '));
+  return words.every(w => t.includes(w)) || (qd.length > 3 && ckey(r.phone).includes(qd));
+}
+function renderEnv(){
+  ensureList();
+  const q = $('envQ').value.trim(), L = curListObj();
+  $('listChips').innerHTML = S.lists.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.createdAt - a.createdAt)
+    .map(l => `<button class="chip ${l.id === curList && !q ? 'on' : ''}" data-list="${esc(l.id)}">${esc(l.name)} (${S.ships.filter(s => s.listId === l.id).length})</button>`).join('') + '<button class="chip new" id="newListChip">+ Nueva lista</button>';
+  const all = q ? S.ships.filter(r => shipMatches(r, q)) : S.ships.filter(r => r.listId === curList);
+  const nd = all.filter(r => r.done).length, cobrar = all.filter(r => r.pay === 'debt' && !r.done).reduce((s, r) => s + (+r.saldo || 0), 0);
+  $('envStats').innerHTML = `<div class="stat"><b>${nd} / ${all.length}</b><span>Entregados</span></div><div class="stat"><b>${all.length - nd}</b><span>Por entregar</span></div><div class="stat"><b style="color:#B3261E">${bs(cobrar)}</b><span>Por cobrar</span></div>`;
+  $('envFilter').innerHTML = q ? `<span class="hint">🔍 Resultados en todas las listas (${all.length})</span>` : [['all','Todos (' + all.length + ')'],['pend','Por entregar (' + (all.length - nd) + ')'],['done','Entregados (' + nd + ')']].map(([k, l]) => `<button class="chip ${filt === k ? 'on' : ''}" data-filt="${k}">${l}</button>`).join('');
+  const vis = all.filter(r => q || filt === 'all' || (filt === 'done' ? r.done : !r.done));
+  const wrap = $('envTable'), sl = wrap.scrollLeft, sy = window.scrollY;
+  let rows = '';
+  groupShips(vis).forEach(g => {
+    rows += `<tr class="grp"><td colspan="12"><span class="gt">📍 ${esc(g.name)} · ${g.rows.length} envío${g.rows.length === 1 ? '' : 's'}</span></td></tr>`;
+    g.rows.forEach(r => {
+      const tel = String(r.phone || '').replace(/[^\d+]/g, ''), mh = mapHref(r.gps), lst = q ? S.lists.find(l => l.id === r.listId) : null;
+      rows += `<tr class="${r.done ? 'done' : ''}">
+        <td class="c1"><input type="checkbox" class="ck" data-done="${esc(r.id)}" ${r.done ? 'checked' : ''}></td>
+        <td class="c2"><div class="nm">${esc(r.name)}</div>${lst ? `<div class="sub">${esc(lst.name)}</div>` : ''}</td>
+        <td class="tel">${r.phone ? esc(r.phone) + `<br><a class="lk" href="${esc(waHref(r.phone))}" target="_blank" rel="noopener">💬 WhatsApp</a>` + (tel ? `<a class="lk b" href="tel:${esc(tel)}">📞</a>` : '') : '<span class="sub">Sin teléfono</span>'}</td>
+        <td class="prod">${(r.items || []).map(i => esc(itemText(i))).join('<br>')}</td>
+        <td><b>${esc(r.dest || 'Local')}</b>${r.address ? `<div class="sub">${esc(r.address)}</div>` : ''}</td>
+        <td>${r.carrier ? `<span class="carrier">🚌 ${esc(r.carrier)}</span>` : '<span class="sub">—</span>'}</td>
+        <td class="when">${esc(dLabel(r.date))}${r.time ? `<div class="sub">${esc(r.time)}</div>` : ''}</td>
+        <td>${payHtml(r)}</td>
+        <td>${r.photo ? `<img class="thumb" src="${r.photo}" data-zoom="" alt="Foto">` : '<span class="sub">—</span>'}</td>
+        <td>${mh ? `<a class="lk b" href="${esc(mh)}" target="_blank" rel="noopener">📍 Ver mapa</a>` : '<span class="sub">—</span>'}</td>
+        <td>${r.note ? `<span class="flag">${esc(r.note)}</span>` : ''}</td>
+        <td style="white-space:nowrap;"><button class="act" data-edit="${esc(r.id)}" aria-label="Editar">✏️</button><button class="act" data-del="${esc(r.id)}" aria-label="Eliminar">🗑</button></td>
+      </tr>`;
+    });
+  });
+  if(!rows) rows = `<tr><td colspan="12" style="padding:34px;text-align:center;color:#5C7195;">${q ? 'No se encontró nada.' : (all.length ? 'No hay envíos en esta vista.' : 'Todavía no hay envíos en esta lista. Toca «+ Agregar envío».')}</td></tr>`;
+  wrap.innerHTML = `<table><thead><tr><th class="c1">✔</th><th class="c2">Cliente</th><th>Teléfono</th><th>Producto</th><th>Destino</th><th>Transportadora</th><th>Para cuándo</th><th>Pago</th><th>Foto</th><th>Mapa</th><th>Nota</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  wrap.scrollLeft = sl; window.scrollTo(0, sy);
+  $('editListBtn').style.display = q ? 'none' : '';
+  $('subt').textContent = (q ? 'Buscando…' : (L ? L.name : 'Lista de envíos')) + ' · sin internet también';
+}
+$('listChips').addEventListener('click', e => {
+  const c = e.target.closest('[data-list]');
+  if(c){ curList = c.dataset.list; filt = 'all'; $('envQ').value = ''; try{ localStorage.setItem('envCurList', curList); }catch(_){} renderEnv(); }
+  else if(e.target.closest('#newListChip')) openListForm(null);
+});
+$('envFilter').addEventListener('click', e => { const c = e.target.closest('[data-filt]'); if(c){ filt = c.dataset.filt; renderEnv(); } });
+$('envQ').addEventListener('input', renderEnv);
+$('envTable').addEventListener('change', e => {
+  const id = e.target.dataset && e.target.dataset.done; if(!id) return;
+  const r = S.ships.find(x => x.id === id); if(!r) return; r.done = e.target.checked; put('ships', r).then(renderEnv);
+});
+$('envTable').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+  if(ed) openShipForm(ed.dataset.edit);
+  else if(dl){ const r = S.ships.find(x => x.id === dl.dataset.del); if(r && confirm('¿Eliminar el envío de ' + r.name + '?')) del('ships', r.id).then(renderEnv); }
+});
+$('addShipBtn').onclick = () => openShipForm(null);
+$('editListBtn').onclick = () => openListForm(curList);
+
+/* lista (día) */
+let listEdit = null;
+function openListForm(id){
+  listEdit = id; const l = id ? S.lists.find(x => x.id === id) : null;
+  $('liTitle').textContent = l ? 'Editar lista' : 'Nueva lista';
+  $('liDate').value = l ? l.date : tomorrow(); $('liName').value = l ? l.name : '';
+  $('liDel').style.display = l ? '' : 'none'; openSheet('sheetList');
+}
+$('liSave').onclick = () => {
+  const date = $('liDate').value || tomorrow(), name = $('liName').value.trim() || ('Envíos ' + dLabel(date));
+  const old = listEdit ? S.lists.find(x => x.id === listEdit) : null;
+  const l = old ? Object.assign({}, old, {name, date}) : {id:uid('l'), name, date, createdAt:Date.now()};
+  curList = l.id; try{ localStorage.setItem('envCurList', curList); }catch(e){}
+  put('lists', l).then(() => { closeSheet(); renderEnv(); });
+};
+$('liDel').onclick = () => {
+  const l = S.lists.find(x => x.id === listEdit); if(!l) return;
+  const n = S.ships.filter(s => s.listId === l.id).length;
+  if(!confirm('¿Eliminar la lista «' + l.name + '» con sus ' + n + ' envío(s)? No se puede deshacer.')) return;
+  const ids = S.ships.filter(s => s.listId === l.id).map(s => s.id);
+  Promise.all(ids.map(i => del('ships', i)).concat([del('lists', l.id)])).then(() => { curList = null; closeSheet(); renderEnv(); });
+};
+
+/* formulario de envío */
+let shEdit = null, shItems = [], shPhoto = null, shPay = 'paid';
+function fillDatalists(){
+  $('dlContacts').innerHTML = S.contacts.filter(c => c.name).map(c => `<option value="${esc(c.name)}"></option>`).join('');
+  $('dlProducts').innerHTML = S.products.map(p => `<option value="${esc(p.name)}"></option>`).join('');
+  $('dlPlaces').innerHTML = S.places.map(p => `<option value="${esc(p.name)}"></option>`).join('');
+}
+function blankItem(){ return {name:'', qty:1}; }
+function renderItems(){
+  $('shItems').innerHTML = shItems.map((it, i) => `<div class="irow"><input class="in" type="text" list="dlProducts" data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="Producto" autocomplete="off"><input class="iq" type="number" min="1" inputmode="numeric" data-i="${i}" data-k="qty" value="${it.qty}"><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></div>`).join('');
+}
+$('shItems').addEventListener('input', e => { const k = e.target.dataset.k; if(!k) return; const it = shItems[+e.target.dataset.i]; if(it) it[k] = k === 'qty' ? (parseInt(e.target.value) || 0) : e.target.value; });
+$('shItems').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(!b) return; shItems.splice(+b.dataset.rm, 1); if(!shItems.length) shItems.push(blankItem()); renderItems(); });
+$('shAddItem').onclick = () => { shItems.push(blankItem()); renderItems(); const ins = document.querySelectorAll('#shItems .in'); if(ins.length) ins[ins.length - 1].focus(); };
+function destChips(){
+  const seen = {}; ['Local'].concat(S.ships.map(s => s.dest)).forEach(d => { if(d && !seen[plain(d)]) seen[plain(d)] = d; });
+  const cur = plain($('shDest').value);
+  $('shDestChips').innerHTML = Object.values(seen).sort((a, b) => a.localeCompare(b, 'es')).map(d => `<button type="button" class="${plain(d) === cur ? 'on' : ''}" data-d="${esc(d)}">${esc(d)}</button>`).join('');
+}
+function carrierChips(){
+  const dest = plain($('shDest').value), cur = plain($('shCarrier').value);
+  const ps = S.places.slice().sort((a, b) => ((plain(b.city) === dest ? 1 : 0) - (plain(a.city) === dest ? 1 : 0)) || a.name.localeCompare(b.name, 'es')).slice(0, 14);
+  $('shCarrierChips').innerHTML = ps.map(p => `<button type="button" class="${plain(p.name) === cur ? 'on' : ''}" data-c="${esc(p.name)}">${esc(p.name)}${p.city ? ' · ' + esc(p.city) : ''}</button>`).join('');
+}
+$('shDestChips').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if(!b) return; $('shDest').value = b.dataset.d; destChips(); carrierChips(); });
+$('shCarrierChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; $('shCarrier').value = b.dataset.c; carrierChips(); });
+$('shDest').addEventListener('input', () => { destChips(); carrierChips(); });
+$('shCarrier').addEventListener('input', carrierChips);
+function markPay(){ document.querySelectorAll('#shPaySeg button').forEach(b => b.classList.toggle('on', b.dataset.v === shPay)); $('shSaldoBox').style.display = shPay === 'debt' ? '' : 'none'; }
+document.querySelectorAll('#shPaySeg button').forEach(b => b.onclick = () => { shPay = b.dataset.v; markPay(); });
+function shPhotoUI(){ const pv = $('shPhotoPv'); pv.style.display = shPhoto ? 'block' : 'none'; if(shPhoto){ pv.src = shPhoto; pv.dataset.zoom = ''; } $('shPhotoDel').style.display = shPhoto ? '' : 'none'; }
+$('shPhotoIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; compress(f, 800, 0.72).then(d => { shPhoto = d; shPhotoUI(); }).catch(() => alert('No se pudo leer la foto.')); });
+$('shPhotoDel').onclick = () => { shPhoto = null; shPhotoUI(); };
+$('shGpsBtn').onclick = e => getGps(e.currentTarget, $('shGps'));
+$('shGpsOpen').onclick = () => { const u = mapHref($('shGps').value); if(u) window.open(u, '_blank', 'noopener'); else alert('Primero escribe o captura una ubicación.'); };
+$('shPhone').addEventListener('input', () => {
+  const k = ckey($('shPhone').value), c = k.length >= 7 ? S.contacts.find(x => x.id === k) : null, h = $('shPhoneHint');
+  if(c){ h.textContent = '📇 Ya está en tus contactos: ' + (c.name || ''); if(!$('shName').value.trim() && c.name) $('shName').value = c.name; }
+  else h.textContent = k.length >= 7 ? '📇 Se guardará en tus contactos' : '';
+});
+$('shName').addEventListener('change', () => {
+  const n = plain($('shName').value), c = n ? S.contacts.find(x => plain(x.name) === n) : null;
+  if(c && c.phone && !$('shPhone').value.trim()){ $('shPhone').value = c.phone; $('shPhone').dispatchEvent(new Event('input')); }
+});
+function openShipForm(id){
+  if(!curListObj()){ alert('Primero crea una lista.'); return; }
+  shEdit = id; const r = id ? S.ships.find(x => x.id === id) : null; fillDatalists();
+  $('shTitle').textContent = r ? 'Editar envío' : 'Nuevo envío';
+  $('shPhone').value = r ? (r.phone || '') : ''; $('shPhoneHint').textContent = '';
+  $('shName').value = r ? r.name : '';
+  shItems = r && r.items && r.items.length ? r.items.map(i => ({name:i.name, qty:i.qty})) : [blankItem()]; renderItems();
+  $('shDest').value = r ? (r.dest || '') : 'Local'; $('shCarrier').value = r ? (r.carrier || '') : '';
+  $('shAddress').value = r ? (r.address || '') : ''; $('shGps').value = r ? (r.gps || '') : '';
+  shPhoto = r ? (r.photo || null) : null; shPhotoUI();
+  const L = curListObj(); $('shDate').value = r ? (r.date || '') : (L ? L.date : tomorrow()); $('shTime').value = r ? (r.time || '') : '';
+  shPay = r ? (r.pay || 'paid') : 'paid'; $('shSaldo').value = r && r.pay === 'debt' ? r.saldo : ''; markPay();
+  $('shNote').value = r ? (r.note || '') : '';
+  destChips(); carrierChips(); openSheet('sheetShip');
+}
+$('shSave').onclick = async () => {
+  const name = $('shName').value.trim(), phone = $('shPhone').value.trim();
+  if(name.length < 2){ alert('Escribe el nombre del cliente'); return; }
+  const items = shItems.filter(i => i.name.trim()).map(i => ({name:i.name.trim(), qty:Math.max(1, +i.qty || 1)}));
+  if(!items.length){ alert('Escribe al menos un producto'); return; }
+  const dest = $('shDest').value.trim() || 'Local', carrier = $('shCarrier').value.trim(), saldo = parseFloat($('shSaldo').value) || 0;
+  if(shPay === 'debt' && !(saldo > 0)){ alert('Escribe el saldo a cobrar, o elige «En espera»'); return; }
+  const old = shEdit ? S.ships.find(x => x.id === shEdit) : null;
+  const rec = {id:old ? old.id : uid('e'), listId:old ? old.listId : curList, name, phone, items, dest, carrier, address:$('shAddress').value.trim(), gps:$('shGps').value.trim(), photo:shPhoto || null,
+    date:$('shDate').value || (curListObj() || {}).date || tomorrow(), time:$('shTime').value, pay:shPay, note:$('shNote').value.trim(), done:old ? !!old.done : false, createdAt:old ? old.createdAt : Date.now()};
+  if(shPay === 'debt') rec.saldo = saldo;
+  const jobs = [put('ships', rec)];
+  const k = ckey(phone);                                        // contacto
+  if(k.length >= 7){ const c = S.contacts.find(x => x.id === k); jobs.push(put('contacts', c ? Object.assign({}, c, {name:c.name || name}) : {id:k, name, phone, note:'', createdAt:Date.now()})); }
+  items.forEach(i => { if(!S.products.some(p => plain(p.name) === plain(i.name))) jobs.push(put('products', {id:uid('p'), name:i.name, note:'', createdAt:Date.now()})); });   // productos
+  if(carrier && !S.places.some(p => plain(p.name) === plain(carrier))) jobs.push(put('places', {id:uid('u'), name:carrier, city:dest, address:'', phone:'', gps:'', photo:null, note:'', createdAt:Date.now()}));   // transportadora
+  await Promise.all(jobs); closeSheet(); renderEnv();
+};
+$('expCsv').onclick = () => {
+  const L = curListObj(), rows = S.ships.filter(r => r.listId === curList);
+  if(!L || !rows.length){ alert('No hay envíos para exportar'); return; }
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const out = [['Entregado','Cliente','Teléfono','Productos','Destino','Transportadora','Dirección','Ubicación','Fecha','Hora','Pago','Saldo','Nota']];
+  groupShips(rows).forEach(g => g.rows.forEach(r => out.push([r.done ? 'Sí' : 'No', r.name, r.phone, (r.items || []).map(itemText).join(' + '), r.dest, r.carrier, r.address, r.gps, r.date, r.time, r.pay === 'debt' ? 'Con saldo' : (r.pay === 'wait' ? 'Saldo en espera' : 'Pagado'), r.pay === 'debt' ? r.saldo : '', r.note])));
+  download('envios-' + (L.date || today()) + '.csv', new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+};
+
+/* ===== CONTACTOS ===== */
+let coEdit = null;
+function renderCon(){
+  const q = plain($('conQ').value), qd = $('conQ').value.replace(/\D/g, '');
+  const list = S.contacts.filter(c => !q || plain(c.name).includes(q) || (qd && String(c.phone || '').replace(/\D/g, '').includes(qd))).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es', {sensitivity:'base'}));
+  $('conSum').textContent = S.contacts.length + ' contacto' + (S.contacts.length === 1 ? '' : 's') + (q ? ' · ' + list.length + ' encontrado' + (list.length === 1 ? '' : 's') : '');
+  $('conList').innerHTML = list.length ? list.map(c => {
+    const ships = S.ships.filter(s => ckey(s.phone) === c.id).sort((a, b) => String(b.date).localeCompare(String(a.date))), last = ships[0], tel = String(c.phone || '').replace(/[^\d+]/g, '');
+    return `<div class="card2"><div class="top"><div><div class="t">${esc(c.name || '(sin nombre)')}</div><div class="m">📱 ${esc(c.phone || 'Sin teléfono')}${c.note ? '<br>📝 ' + esc(c.note) : ''}${last ? '<br>📦 Último envío: ' + esc(last.dest || 'Local') + ' · ' + esc(dLabel(last.date)) : ''}</div></div><span class="pill">${ships.length} envío${ships.length === 1 ? '' : 's'}</span></div>
+      <div class="acts">${c.phone ? `<a class="lk" href="${esc(waHref(c.phone))}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}${tel ? `<a class="lk b" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}${ships.length ? `<button class="act" data-see="${esc(c.name || c.phone)}">📦 Ver envíos</button>` : ''}<button class="act" data-ed="${esc(c.id)}">✏️</button><button class="act" data-rm="${esc(c.id)}">🗑</button></div></div>`;
+  }).join('') : `<div class="empty"><h3>${S.contacts.length ? 'No se encontró nada' : 'Todavía no hay contactos'}</h3><p>${S.contacts.length ? '' : 'Se guardan solos cuando agregas un envío con teléfono, o tócalo arriba para agregar uno.'}</p></div>`;
+}
+$('conQ').addEventListener('input', renderCon);
+$('conList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ed]'), rm = e.target.closest('[data-rm]'), see = e.target.closest('[data-see]');
+  if(ed) openConForm(ed.dataset.ed);
+  else if(rm){ const c = S.contacts.find(x => x.id === rm.dataset.rm); if(c && confirm('¿Eliminar el contacto ' + (c.name || c.phone) + '? Sus envíos no se borran.')) del('contacts', c.id).then(renderCon); }
+  else if(see){ $('envQ').value = see.dataset.see; setTab('Env'); }
+});
+function openConForm(id){
+  coEdit = id; const c = id ? S.contacts.find(x => x.id === id) : null;
+  $('coTitle').textContent = c ? 'Editar contacto' : 'Nuevo contacto';
+  $('coName').value = c ? c.name || '' : ''; $('coPhone').value = c ? c.phone || '' : ''; $('coNote').value = c ? c.note || '' : '';
+  openSheet('sheetCon');
+}
+$('addConBtn').onclick = () => openConForm(null);
+$('coSave').onclick = async () => {
+  const name = $('coName').value.trim(), phone = $('coPhone').value.trim(), note = $('coNote').value.trim(), k = ckey(phone);
+  if(name.length < 2){ alert('Escribe el nombre'); return; }
+  if(k.length < 7){ alert('Escribe un teléfono válido'); return; }
+  const old = coEdit ? S.contacts.find(x => x.id === coEdit) : null;
+  if(k !== coEdit && S.contacts.some(x => x.id === k) && !confirm('Ya existe un contacto con ese número. ¿Reemplazarlo?')) return;
+  const jobs = [put('contacts', {id:k, name, phone, note, createdAt:old ? old.createdAt : Date.now()})];
+  if(old && old.id !== k) jobs.push(del('contacts', old.id));
+  await Promise.all(jobs); closeSheet(); renderCon();
+};
+
+/* ===== UBICACIONES / TRANSPORTADORAS ===== */
+let plEdit = null, plPhoto = null;
+function renderPla(){
+  const q = plain($('plaQ').value);
+  const list = S.places.filter(p => !q || plain([p.name, p.city, p.address, p.note].join(' ')).includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'es', {sensitivity:'base'}));
+  $('plaSum').textContent = S.places.length + ' ubicación' + (S.places.length === 1 ? '' : 'es') + (q ? ' · ' + list.length + ' encontrada' + (list.length === 1 ? '' : 's') : '');
+  $('plaList').innerHTML = list.length ? list.map(p => {
+    const n = S.ships.filter(s => plain(s.carrier) === plain(p.name)).length, mh = mapHref(p.gps), tel = String(p.phone || '').replace(/[^\d+]/g, '');
+    return `<div class="card2"><div class="top"><div><div class="t">🚌 ${esc(p.name)}</div><div class="m">${p.city ? '🏙 ' + esc(p.city) : ''}${p.address ? '<br>📍 ' + esc(p.address) : ''}${p.phone ? '<br>📞 ' + esc(p.phone) : ''}${p.note ? '<br>📝 ' + esc(p.note) : ''}</div></div><span class="pill">${n} envío${n === 1 ? '' : 's'}</span></div>
+      ${p.photo ? `<img class="big" src="${p.photo}" data-zoom="" alt="Foto">` : ''}
+      <div class="acts">${mh ? `<a class="lk b" href="${esc(mh)}" target="_blank" rel="noopener">🗺️ Abrir mapa</a>` : ''}${tel ? `<a class="lk b" href="tel:${esc(tel)}">📞 Llamar</a>` : ''}${n ? `<button class="act" data-see="${esc(p.name)}">📦 Ver envíos</button>` : ''}<button class="act" data-ed="${esc(p.id)}">✏️</button><button class="act" data-rm="${esc(p.id)}">🗑</button></div></div>`;
+  }).join('') : `<div class="empty"><h3>${S.places.length ? 'No se encontró nada' : 'Todavía no hay ubicaciones'}</h3><p>${S.places.length ? '' : 'Guarda aquí las transportadoras y lugares de envío con su dirección, foto y GPS. También se crean solas al escribir una transportadora en un envío.'}</p></div>`;
+}
+$('plaQ').addEventListener('input', renderPla);
+$('plaList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ed]'), rm = e.target.closest('[data-rm]'), see = e.target.closest('[data-see]');
+  if(ed) openPlaForm(ed.dataset.ed);
+  else if(rm){ const p = S.places.find(x => x.id === rm.dataset.rm); if(p && confirm('¿Eliminar «' + p.name + '»? Los envíos no se borran.')) del('places', p.id).then(renderPla); }
+  else if(see){ $('envQ').value = see.dataset.see; setTab('Env'); }
+});
+function plPhotoUI(){ const pv = $('plPhotoPv'); pv.style.display = plPhoto ? 'block' : 'none'; if(plPhoto){ pv.src = plPhoto; pv.dataset.zoom = ''; } $('plPhotoDel').style.display = plPhoto ? '' : 'none'; }
+$('plPhotoIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; compress(f, 800, 0.72).then(d => { plPhoto = d; plPhotoUI(); }).catch(() => alert('No se pudo leer la foto.')); });
+$('plPhotoDel').onclick = () => { plPhoto = null; plPhotoUI(); };
+$('plGpsBtn').onclick = e => getGps(e.currentTarget, $('plGps'));
+$('plGpsOpen').onclick = () => { const u = mapHref($('plGps').value); if(u) window.open(u, '_blank', 'noopener'); else alert('Primero escribe o captura una ubicación.'); };
+function openPlaForm(id){
+  plEdit = id; const p = id ? S.places.find(x => x.id === id) : null;
+  $('plTitle').textContent = p ? 'Editar ubicación' : 'Nueva ubicación';
+  $('plName').value = p ? p.name : ''; $('plCity').value = p ? p.city || '' : ''; $('plAddress').value = p ? p.address || '' : '';
+  $('plPhone').value = p ? p.phone || '' : ''; $('plGps').value = p ? p.gps || '' : ''; $('plNote').value = p ? p.note || '' : '';
+  plPhoto = p ? p.photo || null : null; plPhotoUI(); openSheet('sheetPla');
+}
+$('addPlaBtn').onclick = () => openPlaForm(null);
+$('plSave').onclick = async () => {
+  const name = $('plName').value.trim(); if(name.length < 2){ alert('Escribe el nombre'); return; }
+  const old = plEdit ? S.places.find(x => x.id === plEdit) : null;
+  if(S.places.some(p => p.id !== plEdit && plain(p.name) === plain(name)) && !confirm('Ya existe una ubicación con ese nombre. ¿Guardar igual?')) return;
+  const rec = {id:old ? old.id : uid('u'), name, city:$('plCity').value.trim(), address:$('plAddress').value.trim(), phone:$('plPhone').value.trim(), gps:$('plGps').value.trim(), photo:plPhoto || null, note:$('plNote').value.trim(), createdAt:old ? old.createdAt : Date.now()};
+  const jobs = [put('places', rec)];
+  if(old && plain(old.name) !== plain(name)) S.ships.filter(s => plain(s.carrier) === plain(old.name)).forEach(s => jobs.push(put('ships', Object.assign({}, s, {carrier:name}))));
+  await Promise.all(jobs); closeSheet(); renderPla();
+};
+
+/* ===== PRODUCTOS ===== */
+let prEdit = null;
+function renderPro(){
+  const q = plain($('proQ').value);
+  const stat = p => { let n = 0, last = ''; S.ships.forEach(s => (s.items || []).forEach(i => { if(plain(i.name) === plain(p.name)){ n += +i.qty || 0; if(String(s.date) > last) last = s.date; } })); return {n, last}; };
+  const list = S.products.filter(p => !q || plain(p.name + ' ' + (p.note || '')).includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'es', {sensitivity:'base'}));
+  $('proSum').textContent = S.products.length + ' producto' + (S.products.length === 1 ? '' : 's') + (q ? ' · ' + list.length + ' encontrado' + (list.length === 1 ? '' : 's') : '');
+  $('proList').innerHTML = list.length ? list.map(p => { const s = stat(p);
+    return `<div class="card2"><div class="top"><div><div class="t">🧸 ${esc(p.name)}</div><div class="m">${s.n ? 'Enviados: ' + s.n + ' unidad' + (s.n === 1 ? '' : 'es') + ' · última vez: ' + esc(dLabel(s.last)) : 'Todavía no se ha enviado'}${p.note ? '<br>📝 ' + esc(p.note) : ''}</div></div></div>
+      <div class="acts">${s.n ? `<button class="act" data-see="${esc(p.name)}">📦 Ver envíos</button>` : ''}<button class="act" data-ed="${esc(p.id)}">✏️</button><button class="act" data-rm="${esc(p.id)}">🗑</button></div></div>`; }).join('')
+    : `<div class="empty"><h3>${S.products.length ? 'No se encontró nada' : 'Todavía no hay productos'}</h3><p>${S.products.length ? '' : 'Se guardan solos al escribirlos en un envío, o agrégalos aquí.'}</p></div>`;
+}
+$('proQ').addEventListener('input', renderPro);
+$('proList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ed]'), rm = e.target.closest('[data-rm]'), see = e.target.closest('[data-see]');
+  if(ed) openProForm(ed.dataset.ed);
+  else if(rm){ const p = S.products.find(x => x.id === rm.dataset.rm); if(p && confirm('¿Eliminar «' + p.name + '» de la lista de productos? Los envíos no se borran.')) del('products', p.id).then(renderPro); }
+  else if(see){ $('envQ').value = see.dataset.see; setTab('Env'); }
+});
+function openProForm(id){
+  prEdit = id; const p = id ? S.products.find(x => x.id === id) : null;
+  $('prTitle').textContent = p ? 'Editar producto' : 'Nuevo producto'; $('prName').value = p ? p.name : ''; $('prNote').value = p ? p.note || '' : '';
+  openSheet('sheetPro');
+}
+$('addProBtn').onclick = () => openProForm(null);
+$('prSave').onclick = async () => {
+  const name = $('prName').value.trim(); if(name.length < 2){ alert('Escribe el nombre'); return; }
+  const old = prEdit ? S.products.find(x => x.id === prEdit) : null;
+  if(S.products.some(p => p.id !== prEdit && plain(p.name) === plain(name))){ alert('Ese producto ya existe.'); return; }
+  const jobs = [put('products', {id:old ? old.id : uid('p'), name, note:$('prNote').value.trim(), createdAt:old ? old.createdAt : Date.now()})];
+  if(old && plain(old.name) !== plain(name)) S.ships.forEach(s => { if((s.items || []).some(i => plain(i.name) === plain(old.name))) jobs.push(put('ships', Object.assign({}, s, {items:s.items.map(i => plain(i.name) === plain(old.name) ? Object.assign({}, i, {name}) : i)}))); });
+  await Promise.all(jobs); closeSheet(); renderPro();
+};
+
+/* ===== MÁS: respaldo ===== */
+function renderMas(){
+  $('countInfo').innerHTML = `📋 ${S.lists.length} lista(s) · 📦 ${S.ships.length} envío(s)<br>📇 ${S.contacts.length} contacto(s) · 📍 ${S.places.length} ubicación(es) · 🧸 ${S.products.length} producto(s)`;
+  let lastB = ''; try{ lastB = localStorage.getItem('envLastBackup') || ''; }catch(e){}
+  $('bkInfo').textContent = lastB ? 'Último respaldo: ' + lastB : 'Todavía no has hecho ningún respaldo.';
+  if(navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { $('persistInfo').textContent = p ? '✅ Tus datos están protegidos.' : 'Aún no protegidos.'; }).catch(() => {});
+}
+$('bkExport').onclick = () => {
+  const data = {app:'envios-maudi', version:1, exportedAt:new Date().toISOString()}; STORES.forEach(s => data[s] = S[s]);
+  download('envios-maudi-respaldo-' + today() + '.json', new Blob([JSON.stringify(data)], {type:'application/json'}));
+  try{ localStorage.setItem('envLastBackup', today()); }catch(e){} renderMas();
+};
+$('bkImport').onclick = () => $('bkFile').click();
+$('bkFile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try{
+      const d = JSON.parse(r.result); if(d.app !== 'envios-maudi') throw new Error('no es un respaldo');
+      if(!confirm('Se van a cargar los datos del respaldo y se combinan con los que ya tienes (si algo tiene el mismo código, se reemplaza). ¿Continuar?')) return;
+      for(const s of STORES) for(const o of (d[s] || [])) if(o && o.id) await put(s, o);
+      curList = null; ensureList(); alert('✅ Respaldo cargado.'); renderAll();
+    }catch(err){ alert('Ese archivo no es un respaldo de Envíos Maudi.'); }
+  };
+  r.readAsText(f);
+});
+$('persistBtn').onclick = () => {
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { $('persistInfo').textContent = p ? '✅ Tus datos están protegidos.' : 'El celular no lo permitió. Haz respaldos seguido.'; });
+  else $('persistInfo').textContent = 'Este navegador no permite protegerlos. Haz respaldos seguido.';
+};
+$('wipeBtn').onclick = async () => {
+  if(!confirm('¿Borrar TODOS los datos de este celular? No se puede deshacer.')) return;
+  if(!confirm('Última pregunta: ¿seguro que quieres borrar todo?')) return;
+  for(const s of STORES){ await dbClear(s).catch(saveFail); S[s] = []; }
+  curList = null; ensureList(); renderAll();
+};
+
+/* ===== arranque ===== */
+async function init(){
+  try{
+    idb = await openDB();
+    for(const s of STORES) S[s] = await dbAll(s);
+  }catch(e){ console.error(e); document.body.insertAdjacentHTML('afterbegin', '<div style="padding:20px;color:#B3261E;font-weight:800;">Este navegador no permite guardar datos. Abre la app en Chrome o Safari (no en modo privado).</div>'); return; }
+  ensureList(); renderAll();
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+init();
+if('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+
+/* ===== aviso «Instalar» (10 segundos) ===== */
+(function(){
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+  const bar = $('instBar'); if(standalone || !bar) return;
+  let ev = null, timer = null; const hint = $('instHint'), prog = bar.querySelector('.ib-bar');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
+  window.addEventListener('appinstalled', () => hide());
+  function hide(){ bar.classList.remove('on'); clearTimeout(timer); }
+  function restart(){ prog.style.animation = 'none'; void prog.offsetWidth; prog.style.animation = ''; clearTimeout(timer); timer = setTimeout(hide, 10000); }
+  $('instNo').addEventListener('click', hide);
+  $('instYes').addEventListener('click', () => {
+    if(ev){ const p = ev; ev = null; hide(); try{ p.prompt(); }catch(e){} return; }
+    hint.textContent = ios ? 'Toca Compartir ⬆️ y luego «Añadir a pantalla de inicio»' : 'Abre el menú ⋮ del navegador y toca «Instalar aplicación» o «Añadir a pantalla de inicio»';
+    restart();
+  });
+  setTimeout(() => { bar.classList.add('on'); restart(); }, 700);
+})();
+</script>
+</body>
+</html>
